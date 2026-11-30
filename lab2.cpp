@@ -14,6 +14,7 @@ template <typename T>
 class LinkedList {
 	private: 
 		Node<T>* head = nullptr;
+		size_t listSize = 0;
 	public:
 		LinkedList() = default;
 		LinkedList(std::initializer_list<T> values) {
@@ -22,9 +23,11 @@ class LinkedList {
 			}
 			if (values.size() == 1) {
 				head = new Node<T>(*values.begin());
+				listSize = 1;
 				return;
 			}
 			head = new Node<T>(*values.begin());
+			listSize++;
 			Node<T>* tmp = head;
 
 			bool count = true;
@@ -38,9 +41,11 @@ class LinkedList {
 				newTmp->prev = tmp;
 
 				tmp = tmp->next;
+				listSize++;
 			}
 		}
 		LinkedList(const LinkedList<T>& other) {
+			listSize = other.listSize;
 			if (!other.head) return;
 
 			Node<T>* tmpOther = other.head;
@@ -114,6 +119,7 @@ class LinkedList {
 			Node<T>* newEl = new Node<T>(value);
 			if (!head) {
 				head = newEl;
+				listSize++;
 				return *this;
 			}
 			while (tmp->next) {
@@ -121,26 +127,23 @@ class LinkedList {
 			}
 			tmp->next = newEl;
 			newEl->prev = tmp;
+			listSize++;
 			return *this;
 		}
 
 
 		LinkedList& push_tail(LinkedList other) {
-			if (this == &other) return *this;
-			if (!other.head) { return *this; }
-			if (!head) { 
-				head = other.head; 
-				other.head = nullptr;
-				return *this; 
+			if (!other.head) {
+				return *this;
 			}
-			Node<T>* tmp = head;
-			while (tmp && tmp->next) {
-				tmp = tmp->next;
-			}
-			tmp->next = other.head;
-			other.head->prev = tmp;
 
-			other.head = nullptr; //обнуляем чтобы не появл пробл висячего указателя и UB
+			Node<T>* tmpOther = other.head;
+
+			while (tmpOther) {
+				push_tail(tmpOther->value);
+				tmpOther = tmpOther->next;
+			}
+
 			return *this;
 		}
 
@@ -149,6 +152,7 @@ class LinkedList {
 
 			if (!head) {
 				head = newEl;
+				listSize++;
 				return *this;
 			}
 			
@@ -156,20 +160,24 @@ class LinkedList {
 			newEl->next = head;
 
 			head = newEl; 
+			listSize++;
 			return *this;
 		}
 
 		LinkedList& push_head(LinkedList other) {
-			if (this == &other) return *this;
-			if (!other.head) { return *this; }
-			if (!head) {
-				head = other.head;
-				other.head = nullptr;
+			if (!other.head) {
 				return *this;
 			}
-			other.push_tail(*this);
-			head = other.head;
-			other.head = nullptr;
+
+			other.reverse();
+
+			Node<T>* tmp = other.head;
+
+			while (tmp) {
+				push_head(tmp->value);
+				tmp = tmp->next;
+			}
+
 			return *this;
 		}
 
@@ -178,12 +186,18 @@ class LinkedList {
 			if (!head->next) {
 				delete head;
 				head = nullptr;
+				listSize--;
 				return *this;
 			}
 			Node<T>* tmp = head;
 			head = head->next;
 
+			if (head) {
+				head->prev = nullptr;
+			}
+
 			delete tmp;
+			listSize--;
 			return *this;
 		}
 
@@ -192,6 +206,7 @@ class LinkedList {
 			if (!head->next) {
 				delete head;
 				head = nullptr;
+				listSize--;
 				return *this;
 			}
 			Node<T>* tmp = head;
@@ -201,6 +216,7 @@ class LinkedList {
 			Node<T>* tail = tmp->next;
 			tmp->next = nullptr;
 			delete tail;
+			listSize--;
 			return *this;
 		}
 
@@ -223,6 +239,7 @@ class LinkedList {
 					}
 
 					delete tmp;
+					listSize--;
 				}
 
 				tmp = next;
@@ -236,12 +253,13 @@ class LinkedList {
 			int count = 0;
 			while (tmp) {
 				count++;
-				if (count % 3 == 0) {
-					os << tmp->value << " ";
-				}
-				else {
-					os << tmp->value << "";
-				}
+				//if (count % 3 == 0) {
+				//	os << tmp->value << " ";
+				//}
+				//else {
+				//	os << tmp->value << "";
+				//}
+				os << tmp->value << " ";
 				tmp = tmp->next;
 			}
 			return os;
@@ -249,11 +267,15 @@ class LinkedList {
 
 		LinkedList& operator=(LinkedList other) {
 			std::swap(head, other.head);
+			std::swap(listSize, other.listSize);
 			return *this;
 		}
 
 
 		const T& operator[](size_t index) const {
+			if (index >= listSize || index < 0) {
+				throw std::runtime_error("Incorrect index");
+			}
 			Node<T>* tmp = head;
 			size_t count = 0;
 			while (tmp) {
@@ -266,6 +288,9 @@ class LinkedList {
 		}
 
 		T& operator[](size_t index) {
+			if (index >= listSize || index < 0) {
+				throw std::runtime_error("Incorrect index");
+			}
 			Node<T>* tmp = head;
 			size_t count = 0;
 			while (tmp) {
@@ -321,7 +346,7 @@ class LinkedList {
 				}
 			}
 			if ((*this).size() > B.size()) {
-				while ((*this).size() < B.size()) {
+				while ((*this).size() > B.size()) {
 					B.push_head(0);
 				}
 			}
@@ -332,6 +357,7 @@ class LinkedList {
 				surplus = ((*this)[i] + B[i] + surplus) / 10;
 				res.push_tail(summand);
 			}
+			res.push_tail(surplus);
 			return res.reverse();
 		}
 
@@ -366,11 +392,26 @@ int main() {
 	// Проверить ответ на числах, превышающих максимальное значение int.
 	// Реализовать оператор вывода на печать так, чтобы он демонстрировал корректность выполненных операций.
 
-	LinkedList<int> A({ 3,5,7, 1,2,1, 5,9,4 });
-	LinkedList<int> B({ 5,8,5, 7,6,9, 0,2,1 });
-	LinkedList<int> C = A + B;
-	LinkedList<int> D = A * B;
-	std::cout << C;
-	std::cout << "\n";
-	std::cout << D;
+	try {
+		LinkedList<int> A1({ 1, 2, 9, 4 });
+		LinkedList<int> B1({ 8, 7, 0, 6 });
+		LinkedList<int> C1 = A1 + B1;
+		LinkedList<int> D1 = A1 * B1;
+		std::cout << C1;
+		std::cout << "\n";
+		std::cout << D1;
+		std::cout << "\n_______\n";
+		LinkedList<int> A({ 1, 2, 3 });
+		LinkedList<int> B(4, 1, 10);
+		LinkedList<int> C(A);
+		LinkedList<int> D;
+		D = B;
+		D.push_tail(174).push_tail(A).push_head(123);
+		A.push_head(B).pop_tail();
+		C.pop_head().push_tail(4).delete_node(2);
+		std::cout << B << "\n" << D << "\n" << A << "\n" << C;
+	}
+	catch (const std::exception& e) {
+		std::cerr << e.what();
+	}
 }

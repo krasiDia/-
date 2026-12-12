@@ -10,6 +10,18 @@ struct Node {
 	Node(T value, Node<T>* nxt, Node<T>* prv) : value(value), next(nxt), prev(prv) {};
 };
 
+struct stats {
+	size_t comparison_count = 0;
+	size_t copy_count = 0;
+	stats() = default;
+	void add_comp() {
+		comparison_count++;
+	}
+	void add_copy() {
+		copy_count++;
+	}
+};
+
 template <typename T>
 class LinkedList {
 	private: 
@@ -32,6 +44,33 @@ class LinkedList {
 
 			bool count = true;
 			for (const T& value : values) {
+				if (count) {
+					count = false;
+					continue;
+				}
+				Node<T>* newTmp = new Node<T>(value);
+				tmp->next = newTmp;
+				newTmp->prev = tmp;
+
+				tmp = tmp->next;
+				listSize++;
+			}
+		}
+		LinkedList(const std::vector<int>& arr) {
+			if (arr.empty()) {
+				return;
+			}
+			if (arr.size() == 1) {
+				head = new Node<T>(arr[0]);
+				listSize = 1;
+				return;
+			}
+			head = new Node<T>(arr[0]);
+			listSize++;
+			Node<T>* tmp = head;
+
+			bool count = true;
+			for (const T& value : arr) {
 				if (count) {
 					count = false;
 					continue;
@@ -112,6 +151,36 @@ class LinkedList {
 					push_tail(value);
 				}
 			}
+		}
+
+		stats insertion_sort_list() {
+			stats res;
+			if (!head) { return res; }
+			Node<T>* tmp = head->next;
+			while (tmp) {
+				T value = tmp->value;
+				res.add_copy();
+				Node<T>* tmp_prev = tmp->prev;
+
+				while (tmp_prev && value < tmp_prev->value) {
+					tmp_prev->next->value = tmp_prev->value;
+					res.add_copy();
+					tmp_prev = tmp_prev->prev;
+					res.add_comp();
+				}
+				res.add_comp();
+
+				if (tmp_prev) {
+					tmp_prev->next->value = value;
+					res.add_copy();
+				}
+				else {
+					head->value = value;
+					res.add_copy();
+				}
+				tmp = tmp->next;
+			}
+			return res;
 		}
 
 		LinkedList& push_tail(T value) {
@@ -385,33 +454,33 @@ class LinkedList {
 
 };
 
-int main() {
-
-	//2. Сложить и умножить два числа, представленных в виде списков.
-	// Числа не содержат ведущих нулей, кроме самого числа 0. 
-	// Проверить ответ на числах, превышающих максимальное значение int.
-	// Реализовать оператор вывода на печать так, чтобы он демонстрировал корректность выполненных операций.
-
-	try {
-		LinkedList<int> A1({ 1, 2, 9, 4 });
-		LinkedList<int> B1({ 8, 7, 0, 6 });
-		LinkedList<int> C1 = A1 + B1;
-		LinkedList<int> D1 = A1 * B1;
-		std::cout << C1;
-		std::cout << "\n";
-		std::cout << D1;
-		std::cout << "\n_______\n";
-		LinkedList<int> A({ 1, 2, 3 });
-		LinkedList<int> B(4, 1, 10);
-		LinkedList<int> C(A);
-		LinkedList<int> D;
-		D = B;
-		D.push_tail(174).push_tail(A).push_head(123);
-		A.push_head(B).pop_tail();
-		C.pop_head().push_tail(4).delete_node(2);
-		std::cout << B << "\n" << D << "\n" << A << "\n" << C;
-	}
-	catch (const std::exception& e) {
-		std::cerr << e.what();
-	}
-}
+//int main() {
+//
+//	//2. Сложить и умножить два числа, представленных в виде списков.
+//	// Числа не содержат ведущих нулей, кроме самого числа 0. 
+//	// Проверить ответ на числах, превышающих максимальное значение int.
+//	// Реализовать оператор вывода на печать так, чтобы он демонстрировал корректность выполненных операций.
+//
+//	try {
+//		LinkedList<int> A1({ 1, 2, 9, 4 });
+//		LinkedList<int> B1({ 8, 7, 0, 6 });
+//		LinkedList<int> C1 = A1 + B1;
+//		LinkedList<int> D1 = A1 * B1;
+//		std::cout << C1;
+//		std::cout << "\n";
+//		std::cout << D1;
+//		std::cout << "\n_______\n";
+//		LinkedList<int> A({ 1, 2, 3 });
+//		LinkedList<int> B(4, 1, 10);
+//		LinkedList<int> C(A);
+//		LinkedList<int> D;
+//		D = B;
+//		D.push_tail(174).push_tail(A).push_head(123);
+//		A.push_head(B).pop_tail();
+//		C.pop_head().push_tail(4).delete_node(2);
+//		std::cout << B << "\n" << D << "\n" << A << "\n" << C;
+//	}
+//	catch (const std::exception& e) {
+//		std::cerr << e.what();
+//	}
+//}

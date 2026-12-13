@@ -52,60 +52,41 @@ stats shaker_sort(std::vector<int>& v) {
 	return res;
 }
 
-
-int patrition(std::vector<int>& v, int left, int right, stats& res) {
-	int pivot = v[left + (right-left)/2];  
+stats quick_sort(std::vector<int>& v, int left, int right) {
+	stats res,a,b;
 	int l = left;
 	int r = right;
+
+	int pivot = v[left + (right - left) / 2];
+
 	while (l <= r) {
-		while (l <= right) {
+		while (v[l] < pivot) {
 			res.add_comp();
-			if (v[l] >= pivot) break;
 			l++;
 		}
-
-		while (r >= left) {
+		res.add_comp();
+		while (v[r] > pivot) {
 			res.add_comp();
-			if (v[r] <= pivot) break;
 			r--;
 		}
-
-		if (l <= r) {
-			int value = v[l];
+		res.add_comp();
+		if (l < r) {
+			std::swap(v[l], v[r]);
 			res.add_copy();
-
-			v[l] = v[r];
 			res.add_copy();
-
-			v[r] = value;
 			res.add_copy();
-
-			l++;
-			r--;
 		}
+		l++;
+		r--;
 	}
-	//std::cout << pivot << " " << l << " " << r << "\n";
-	return r;
-}
-
-stats quick_sort(std::vector<int>& v, int left, int right) {
-	stats res;
-
-	if (left >= right) {
-		return res;
+	if (left < r) { 
+		a = quick_sort(v, left, r); 
 	}
-	int p = patrition(v, left, right, res);
-
-	if (p < left) { //защищаем от бесконечной рекурсии если r ушло за левую границу массива чтобы далее функция не вызывала сама себя 
-		return res;
+	if (l < right) { 
+		b = quick_sort(v, l, right); 
 	}
-
-	stats a = quick_sort(v, left, p);
-	stats b = quick_sort(v, p + 1, right);
-	
 	res.comparison_count += a.comparison_count + b.comparison_count;
 	res.copy_count += a.copy_count + b.copy_count;
-
 	return res;
 }
 
@@ -149,11 +130,11 @@ int main() {
 			//for (int i : v) {
 			//	std::cout << i << " ";
 			//}
-			stats res = shaker_sort(v);
-			std::cout << "sort v" << "\n";
-			for (int i : v) {
-				std::cout << i << " ";
-			}
+			stats res = quick_sort(v);
+			//std::cout << "sort v" << "\n";
+			//for (int i : v) {
+			//	std::cout << i << " ";
+			//}
 			comparison_count += res.comparison_count;
 			copy_count += res.copy_count;
 		}
@@ -162,7 +143,7 @@ int main() {
 	
 		/////////////////////////
 		std::vector<int> v;
-		for (int i = 0; i < 50000; i++) {
+		for (int i = 0; i < 1000; i++) {
 			v.push_back(i);
 		}
 		stats res = quick_sort(v);
@@ -172,7 +153,7 @@ int main() {
 
 		/////////////////////////
 		std::vector<int> v_back;
-		for (int i = 50000; i > 0; i--) {
+		for (int i = 1000; i > 0; i--) {
 			v_back.push_back(i);
 		}
 		stats res_back = quick_sort(v_back);

@@ -12,44 +12,42 @@ stats insertion_sort(std::vector<int>& v) {
 stats shaker_sort(std::vector<int>& v) {
 	stats res;
 	int r = 0;
-	int l = v.size();
-	int j = 0;
-	while (r < l - 1) {
-		if (j % 2 == 0) {
-			bool swapped = false;
-			for (int i = r; i < l - 1; ++i) {
-				if (v[i] > v[i + 1]) {
-					swapped = true;
-					int value = v[i];
-					res.add_copy();
-					v[i] = v[i + 1];
-					res.add_copy();
-					v[i + 1] = value;
-					res.add_copy();
-				}
-				res.add_comp();
+	int l = v.size() - 1;
+	while (r < l) {
+		bool swapped = false;
+
+		for (int i = r; i < l; ++i) {
+			if (v[i] > v[i + 1]) {
+				swapped = true;
+				int value = v[i];
+				res.add_copy();
+				v[i] = v[i + 1];
+				res.add_copy();
+				v[i + 1] = value;
+				res.add_copy();
 			}
-			if (!swapped) { break; }
-			l--;
+			res.add_comp();
 		}
-		else {
-			bool swapped = false;
-			for (int i = l - 2; i >= r; --i) {
-				if (v[i] > v[i + 1]) {
-					swapped = true;
-					int value = v[i];
-					res.add_copy();
-					v[i] = v[i + 1];
-					res.add_copy();
-					v[i + 1] = value;
-					res.add_copy();
-				}
-				res.add_comp();
+		l--;
+		if (!swapped) { break; }
+		
+		swapped = false;
+		
+		for (int i = l - 1; i > r; --i) {
+			if (v[i] > v[i + 1]) {
+				swapped = true;
+				int value = v[i];
+				res.add_copy();
+				v[i] = v[i + 1];
+				res.add_copy();
+				v[i + 1] = value;
+				res.add_copy();
 			}
-			if (!swapped) { break; }
-			r++;
+			res.add_comp();
 		}
-		j++;
+		r++;
+		if (!swapped) { break; }
+		
 	}
 	return res;
 }
@@ -144,18 +142,18 @@ int main() {
 		size_t copy_count = 0;
 		for (int j = 0; j < 100; ++j) {
 			std::vector<int> v;
-			for (int i = 0; i < 50000; ++i) {
+			for (int i = 0; i < 1000; ++i) {
 				v.push_back(dist(gen));
 			}
 			//std::cout << "old v" << "\n";
 			//for (int i : v) {
 			//	std::cout << i << " ";
 			//}
-			stats res = quick_sort(v);
-			//std::cout << "sort v" << "\n";
-			//for (int i : v) {
-			//	std::cout << i << " ";
-			//}
+			stats res = shaker_sort(v);
+			std::cout << "sort v" << "\n";
+			for (int i : v) {
+				std::cout << i << " ";
+			}
 			comparison_count += res.comparison_count;
 			copy_count += res.copy_count;
 		}

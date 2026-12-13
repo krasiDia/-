@@ -56,27 +56,23 @@ stats shaker_sort(std::vector<int>& v) {
 
 
 int patrition(std::vector<int>& v, int left, int right, stats& res) {
-	int pivot = v[left + (right-left)/2];
-	int l = left + 1;
+	int pivot = v[left + (right-left)/2];  
+	int l = left;
 	int r = right;
 	while (l <= r) {
-		while (l <= right && v[l] <= pivot) {
+		while (l <= right) {
 			res.add_comp();
+			if (v[l] >= pivot) break;
 			l++;
 		}
-		if (l <= right) {
-			res.add_comp();
-		}
 
-		while (r > left && v[r] > pivot) {
+		while (r >= left) {
 			res.add_comp();
+			if (v[r] <= pivot) break;
 			r--;
 		}
-		if (r > left) {
-			res.add_comp();
-		}
 
-		if (l < r) {
+		if (l <= r) {
 			int value = v[l];
 			res.add_copy();
 
@@ -90,15 +86,7 @@ int patrition(std::vector<int>& v, int left, int right, stats& res) {
 			r--;
 		}
 	}
-	int value = v[left];
-	res.add_copy();
-
-	v[left] = v[r];
-	res.add_copy();
-
-	v[r] = value;
-	res.add_copy();
-		
+	//std::cout << pivot << " " << l << " " << r << "\n";
 	return r;
 }
 
@@ -110,9 +98,13 @@ stats quick_sort(std::vector<int>& v, int left, int right) {
 	}
 	int p = patrition(v, left, right, res);
 
-	stats a = quick_sort(v, left, p - 1);
-	stats b = quick_sort(v, p + 1, right);
+	if (p < left) { //защищаем от бесконечной рекурсии если r ушло за левую границу массива чтобы далее функция не вызывала сама себя 
+		return res;
+	}
 
+	stats a = quick_sort(v, left, p);
+	stats b = quick_sort(v, p + 1, right);
+	
 	res.comparison_count += a.comparison_count + b.comparison_count;
 	res.copy_count += a.copy_count + b.copy_count;
 
@@ -133,49 +125,62 @@ int main() {
 		//std::cout << group_two.comparison_count << " " << group_two.copy_count;
 
 		stats group_three = quick_sort(v);
-		std::cout << group_three.comparison_count << " " << group_three.copy_count;
+		std::cout << group_three.comparison_count << " " << group_three.copy_count << "\n";
+		for (int i : v) {
+			std::cout << i;
+		}
 	*/
 
-	//int seed = 45; //фиксированное зерно 
-	int seed = std::chrono::steady_clock::now().time_since_epoch().count(); //нефиксированное зерно 
+	
+		//int seed = 45; //фиксированное зерно 
+		int seed = std::chrono::steady_clock::now().time_since_epoch().count(); //нефиксированное зерно 
 
-	//генератор псевдослучайных чисел 
-	std::mt19937 gen(seed);
+		//генератор псевдослучайных чисел 
+		std::mt19937 gen(seed);
 
-	std::uniform_int_distribution<int> dist(1, 100);
+		std::uniform_int_distribution<int> dist(1, 100);
 
-	size_t comparison_count = 0;
-	size_t copy_count = 0;
-	for (int j = 0; j < 100; ++j) {
+		size_t comparison_count = 0;
+		size_t copy_count = 0;
+		for (int j = 0; j < 100; ++j) {
+			std::vector<int> v;
+			for (int i = 0; i < 50000; ++i) {
+				v.push_back(dist(gen));
+			}
+			//std::cout << "old v" << "\n";
+			//for (int i : v) {
+			//	std::cout << i << " ";
+			//}
+			stats res = quick_sort(v);
+			//std::cout << "sort v" << "\n";
+			//for (int i : v) {
+			//	std::cout << i << " ";
+			//}
+			comparison_count += res.comparison_count;
+			copy_count += res.copy_count;
+		}
+		std::cout << "Average comparison count: " << comparison_count / 100 << "\n";
+		std::cout << "Average copy count: " << copy_count / 100 << "\n";
+	
+		/////////////////////////
 		std::vector<int> v;
-		for (int i = 0; i < 50000; ++i) {
-			v.push_back(dist(gen));
+		for (int i = 0; i < 50000; i++) {
+			v.push_back(i);
 		}
 		stats res = quick_sort(v);
-		comparison_count += res.comparison_count;
-		copy_count += res.copy_count;
-	}
-	std::cout << "Average comparison count: " << comparison_count / 100 << "\n";
-	std::cout << "Average copy count: " << copy_count / 100 << "\n";
+
+		std::cout << "Sort comparison count: " << res.comparison_count << "\n";
+		std::cout << "Sort copy count: " << res.copy_count << "\n";
+
+		/////////////////////////
+		std::vector<int> v_back;
+		for (int i = 50000; i > 0; i--) {
+			v_back.push_back(i);
+		}
+		stats res_back = quick_sort(v_back);
+
+		std::cout << "Reverse Sort comparison count: " << res_back.comparison_count << "\n";
+		std::cout << "Reverse Sort copy count: " << res_back.copy_count << "\n";
 	
-	/////////////////////////
-	std::vector<int> v;
-	for (int i = 0; i <= 50000; i++) {
-		v.push_back(i);
-	}
-	stats res = quick_sort(v);
-
-	std::cout << "Sort comparison count: " << res.comparison_count << "\n";
-	std::cout << "Sort copy count: " << res.copy_count << "\n";
-
-	/////////////////////////
-	std::vector<int> v_back;
-	for (int i = 50000; i > 0; i--) {
-		v_back.push_back(i);
-	}
-	stats res_back = quick_sort(v_back);
-
-	std::cout << "Reverse Sort comparison count: " << res_back.comparison_count << "\n";
-	std::cout << "Reverse Sort copy count: " << res_back.copy_count << "\n";
 }
 
